@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python IDE</title>
+<style>
+  :root {
+    --bg: #f6f6f4; --panel: #ffffff; --border: #d4d4d0; --text: #1d1d1b;
+    --muted: #8a8a85; --gutter: #efefec; --console-bg: #1e1e1e; --console-text: #e6e6e6;
+    --err: #ff8a80; --accent: #2b6cb0;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--panel);
+  }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0 12px 0 0; }
+  button {
+    font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #f0f0ee; }
+  button:disabled { opacity: .45; cursor: default; }
+  #run { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #run:hover:not(:disabled) { background: #245a94; }
+  #status { margin-left: auto; font-size: 13px; color: var(--muted); }
+  main { flex: 1; display: flex; min-height: 0; }
+  @media (max-width: 800px) { main { flex-direction: column; } }
+  .pane { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .pane + .pane { border-left: 1px solid var(--border); }
+  @media (max-width: 800px) { .pane + .pane { border-left: 0; border-top: 1px solid var(--border); } }
+  .pane-title {
+    font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+    padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; font-size: 14px; line-height: 21px; }
+  .editor-wrap { flex: 1; display: flex; min-height: 0; background: var(--panel); overflow: hidden; }
+  #gutter {
+    margin: 0; padding: 10px 8px 10px 0; min-width: 48px; text-align: right;
+    background: var(--gutter); color: var(--muted); border-right: 1px solid var(--border);
+    overflow: hidden; user-select: none; white-space: pre;
+  }
+  #code {
+    flex: 1; margin: 0; padding: 10px 12px; border: 0; outline: none; resize: none;
+    background: transparent; color: var(--text); white-space: pre; overflow: auto;
+    tab-size: 4; -moz-tab-size: 4;
+  }
+  #console {
+    flex: 1; margin: 0; padding: 10px 12px; overflow: auto;
+    background: var(--console-bg); color: var(--console-text);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  #console .err { color: var(--err); }
+  #console .sys { color: #9a9a9a; }
+  #console input {
+    font: inherit; color: #fff; background: transparent; border: 0; outline: none;
+    border-bottom: 1px solid #666; min-width: 12ch; width: 60%; padding: 0;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Python</h1>
+  <button id="run" type="button" title="Ctrl/Cmd + Enter">▶ Uitvoeren</button>
+  <button id="stop" type="button" disabled>■ Stop</button>
+  <button id="clear" type="button">Console wissen</button>
+  <span id="status"></span>
+</header>
+<main>
+  <section class="pane">
+    <div class="pane-title">Code</div>
+    <div class="editor-wrap">
+      <pre id="gutter" class="mono" aria-hidden="true">1</pre>
+      <textarea id="code" class="mono" wrap="off"
+        spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"
+        data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"
+        aria-label="Python-code"></textarea>
+    </div>
+  </section>
+  <section class="pane">
+    <div class="pane-title">Console</div>
+    <pre id="console" class="mono" aria-live="polite"></pre>
+  </section>
+</main>
+
+<script src="lib/skulpt.min.js"></script>
+<script src="lib/skulpt-stdlib.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ---- Instellingen ----
+  var ERROR_MESSAGE = "Error: er is een fout opgetreden";
+  var SAVE_CODE = true;                  // code bewaren in de browser (localStorage)
+  var STORAGE_KEY = "python-ide-code";
+  var INDENT = "    ";
+
+  var codeEl = document.getElementById("code");
+  var gutterEl = document.getElementById("gutter");
+  var consoleEl = document.getElementById("console");
+  var runBtn = document.getElementById("run");
+  var stopBtn = document.getElementById("stop");
+  var clearBtn = document.getElementById("clear");
+  var statusEl = document.getElementById("status");
+
+  // ---- Editor: regelnummers ----
+  var lastLineCount = 0;
+  function updateGutter() {
+    var n = codeEl.value.split("\n").length;
+    if (n !== lastLineCount) {
+      var s = "";
+      for (var i = 1; i <= n; i++) s += i + "\n";
+      gutterEl.textContent = s;
+      lastLineCount = n;
+    }
+    gutterEl.scrollTop = codeEl.scrollTop;
+  }
+  codeEl.addEventListener("input", function () {
+    updateGutter();
+    if (SAVE_CODE) { try { localStorage.setItem(STORAGE_KEY, codeEl.value); } catch (e) {} }
+  });
+  codeEl.addEventListener("scroll", function () { gutterEl.scrollTop = codeEl.scrollTop; });
+
+  // Plak/typ-hulp: Tab = 4 spaties, Shift+Tab = inspringing weg, Enter behoudt inspringing.
+  function replaceRange(start, end, text, selStart, selEnd) {
+    codeEl.setSelectionRange(start, end);
+    // execCommand behoudt de undo-geschiedenis; terugval als het niet werkt.
+    if (!document.execCommand || !document.execCommand("insertText", false, text)) {
+      codeEl.setRangeText(text, start, end, "end");
+      codeEl.dispatchEvent(new Event("input"));
+    }
+    if (selStart !== undefined) codeEl.setSelectionRange(selStart, selEnd);
+  }
+  codeEl.addEventListener("keydown", function (e) {
+    var v = codeEl.value, s = codeEl.selectionStart, en = codeEl.selectionEnd;
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); run(); return; }
+    if (e.key === "Tab") {
+      e.preventDefault();
+      var lineStart = v.lastIndexOf("\n", s - 1) + 1;
+      if (s === en && !e.shiftKey) { replaceRange(s, en, INDENT); return; }
+      var blockEnd = v.indexOf("\n", en > s && v[en - 1] === "\n" ? en - 1 : en);
+      if (blockEnd === -1) blockEnd = v.length;
+      var lines = v.slice(lineStart, blockEnd).split("\n");
+      var out = lines.map(function (l) {
+        if (!e.shiftKey) return INDENT + l;
+        var m = l.match(/^( {1,4}|\t)/);
+        return m ? l.slice(m[0].length) : l;
+      }).join("\n");
+      replaceRange(lineStart, blockEnd, out, lineStart, lineStart + out.length);
+      return;
+    }
+    if (e.key === "Enter" && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      var ls = v.lastIndexOf("\n", s - 1) + 1;
+      var line = v.slice(ls, s);
+      var indent = line.match(/^[ \t]*/)[0];
+      if (/:\s*$/.test(line)) indent += INDENT;
+      replaceRange(s, en, "\n" + indent);
+      return;
+    }
+    if (e.key === "Backspace" && s === en && s > 0) {
+      var ls2 = v.lastIndexOf("\n", s - 1) + 1;
+      var before = v.slice(ls2, s);
+      if (before.length > 0 && /^ +$/.test(before)) {
+        e.preventDefault();
+        var del = before.length % 4 || 4;
+        replaceRange(s - del, s, "");
+      }
+    }
+  });
+
+  if (SAVE_CODE) { try { codeEl.value = localStorage.getItem(STORAGE_KEY) || ""; } catch (e) {} }
+  updateGutter();
+
+  // ---- Console ----
+  function write(text, cls) {
+    var span = document.createElement("span");
+    if (cls) span.className = cls;
+    span.textContent = text;
+    consoleEl.appendChild(span);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+  clearBtn.addEventListener("click", function () { consoleEl.textContent = ""; });
+
+  var pendingInput = null; // {input, resolve, reject}
+  function readInput(prompt) {
+    return new Promise(function (resolve, reject) {
+      if (prompt) write(String(prompt));
+      var field = document.createElement("input");
+      field.type = "text";
+      field.setAttribute("autocomplete", "off");
+      field.setAttribute("autocorrect", "off");
+      field.setAttribute("autocapitalize", "off");
+      field.spellcheck = false;
+      consoleEl.appendChild(field);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+      field.focus();
+      pendingInput = { el: field, resolve: resolve, reject: reject };
+      field.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          var val = field.value;
+          field.remove();
+          write(val + "\n");
+          pendingInput = null;
+          resolve(val);
+        }
+      });
+    });
+  }
+  consoleEl.addEventListener("click", function () {
+    if (pendingInput && window.getSelection().isCollapsed) pendingInput.el.focus();
+  });
+
+  // ---- Uitvoeren ----
+  var running = false, current = null; // current = {stopped: bool}
+
+  function builtinRead(x) {
+    if (Sk.builtinFiles === undefined || Sk.builtinFiles.files[x] === undefined)
+      throw "File not found: '" + x + "'";
+    return Sk.builtinFiles.files[x];
+  }
+
+  function setRunning(on) {
+    running = on;
+    runBtn.disabled = on;
+    stopBtn.disabled = !on;
+    statusEl.textContent = on ? "Bezig…" : "";
+  }
+
+  function run() {
+    if (running) return;
+    var job = { stopped: false };
+    current = job;
+    consoleEl.textContent = "";
+    setRunning(true);
+
+    Sk.configure({
+      __future__: Sk.python3,
+      output: function (t) { if (!job.stopped) write(t); },
+      read: builtinRead,
+      inputfun: readInput,
+      inputfunTakesPrompt: true,
+      execLimit: null,
+      killableWhile: true,
+      killableFor: true,
+      yieldLimit: 100
+    });
+
+    Sk.misceval.asyncToPromise(function () {
+      return Sk.importMainWithBody("<stdin>", false, codeEl.value, true);
+    }, {
+      "*": function () { if (job.stopped) throw new Sk.builtin.KeyboardInterrupt("stopped"); }
+    }).then(function () {
+      if (current === job && !job.stopped) setRunning(false);
+    }, function () {
+      if (current !== job || job.stopped) return;
+      setRunning(false);
+      var t = consoleEl.textContent;
+      write((t && !/\n$/.test(t) ? "\n" : "") + ERROR_MESSAGE + "\n", "err");
+    });
+  }
+
+  function stop() {
+    if (!running || !current) return;
+    current.stopped = true;
+    if (pendingInput) {
+      var pi = pendingInput; pendingInput = null;
+      pi.el.remove();
+      pi.resolve("");
+    }
+    setRunning(false);
+    write("\nProgramma gestopt.\n", "sys");
+  }
+
+  runBtn.addEventListener("click", run);
+  stopBtn.addEventListener("click", stop);
+  codeEl.focus();
+})();
+</script>
+</body>
+</html>
