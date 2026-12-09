@@ -101,6 +101,9 @@
   var SAVE_CODE = true;                  // code bewaren in de browser (localStorage)
   var STORAGE_KEY = "python-ide-code";
   var INDENT = "    ";
+  var MAX_OUTPUT_CHARS = 20 * 1024 * 1024; // harde grens: meer uitvoer stopt het programma
+  var ASK_AFTER_MS = 10000;              // na 10 s rekentijd vragen: doorgaan of stoppen?
+  var ASK_AGAIN_MS = 30000;              // na "Doorgaan" opnieuw vragen na nog 30 s
 
   var codeEl = document.getElementById("code");
   var gutterEl = document.getElementById("gutter");
@@ -180,17 +183,68 @@
   updateGutter();
 
   // ---- Console ----
-  function write(text, cls) {
+  // Gewone uitvoer wordt kort gebufferd: na elke print de console laten scrollen
+  // kost bij veel uitvoer (MB's) meer tijd dan het programma zelf.
+  var outBuf = "", flushTimer = null;
+  function flush() {
+    if (flushTimer !== null) { clearTimeout(flushTimer); flushTimer = null; }
+    if (!outBuf) return;
     var span = document.createElement("span");
-    if (cls) span.className = cls;
+    span.textContent = outBuf;
+    outBuf = "";
+    consoleEl.appendChild(span);
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+  function write(text, cls) {
+    if (!cls) {
+      outBuf += text;
+      if (flushTimer === null) flushTimer = setTimeout(flush, 50);
+      return;
+    }
+    flush();
+    var span = document.createElement("span");
+    span.className = cls;
     span.textContent = text;
     consoleEl.appendChild(span);
     consoleEl.scrollTop = consoleEl.scrollHeight;
   }
-  clearBtn.addEventListener("click", function () { consoleEl.textContent = ""; });
+  function consoleText() { flush(); return consoleEl.textContent; }
+  function clearConsole() { outBuf = ""; flush(); consoleEl.textContent = ""; }
+  clearBtn.addEventListener("click", clearConsole);
+
+  // ---- Rekentijd (wachten op input() en op de vraag telt niet mee) ----
+  function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function elapsed(job) { return job.busyMs + (job.segStart !== null ? now() - job.segStart : 0); }
+  function pauseClock(job) { if (job && job.segStart !== null) { job.busyMs += now() - job.segStart; job.segStart = null; } }
+  function resumeClock(job) { if (job && job.segStart === null) job.segStart = now(); }
+
+  function askContinue(job) {
+    pauseClock(job);
+    // De vraag staat in de kopbalk (altijd zichtbaar, ook bij een enorme console);
+    // stoppen gaat met de gewone Stop-knop ernaast.
+    return new Promise(function (resolve) {
+      flush();
+      statusEl.textContent = "Programma loopt al " + Math.round(elapsed(job) / 1000) + " s. Doorgaan of stoppen? ";
+      var go = document.createElement("button");
+      go.type = "button"; go.textContent = "Doorgaan";
+      statusEl.appendChild(go);
+      go.focus();
+      job.pendingAsk = { el: go, resolve: resolve };
+      go.addEventListener("click", function () {
+        if (job.pendingAsk === null) return;
+        job.pendingAsk = null;
+        statusEl.textContent = "Bezig…";
+        job.askAt = elapsed(job) + ASK_AGAIN_MS;
+        resumeClock(job);
+        resolve();
+      });
+    });
+  }
 
   var pendingInput = null; // {input, resolve, reject}
   function readInput(prompt) {
+    var job = current;
+    pauseClock(job);
     return new Promise(function (resolve, reject) {
       if (prompt) write(String(prompt));
       var field = document.createElement("input");
@@ -199,6 +253,7 @@
       field.setAttribute("autocorrect", "off");
       field.setAttribute("autocapitalize", "off");
       field.spellcheck = false;
+      flush();
       consoleEl.appendChild(field);
       consoleEl.scrollTop = consoleEl.scrollHeight;
       field.focus();
@@ -210,6 +265,7 @@
           field.remove();
           write(val + "\n");
           pendingInput = null;
+          resumeClock(job);
           resolve(val);
         }
       });
@@ -228,6 +284,20 @@
     return Sk.builtinFiles.files[x];
   }
 
+  var PAUSE_EVERY_MS = 100, lastPause = 0;
+  function pauseDue() {
+    var t = Date.now();
+    if (t - lastPause < PAUSE_EVERY_MS) return false;
+    lastPause = t;
+    return true;
+  }
+  // Snel terug naar de browser (sneller dan setTimeout, ook in een achtergrondtab).
+  var yieldChannel = new MessageChannel(), yieldQueue = [];
+  yieldChannel.port1.onmessage = function () { var f = yieldQueue.shift(); if (f) f(); };
+  function yieldNow() {
+    return new Promise(function (resolve) { yieldQueue.push(resolve); yieldChannel.port2.postMessage(0); });
+  }
+
   function setRunning(on) {
     running = on;
     runBtn.disabled = on;
@@ -237,51 +307,80 @@
 
   function run() {
     if (running) return;
-    var job = { stopped: false };
+    var job = { stopped: false, outChars: 0, busyMs: 0, segStart: now(),
+                askAt: ASK_AFTER_MS, pendingAsk: null };
     current = job;
-    consoleEl.textContent = "";
+    clearConsole();
     setRunning(true);
 
     Sk.configure({
       __future__: Sk.python3,
-      output: function (t) { if (!job.stopped) write(t); },
+      output: function (t) {
+        if (job.stopped) return;
+        job.outChars += t.length;
+        if (job.outChars > MAX_OUTPUT_CHARS) { stop("Programma gestopt: te veel uitvoer (meer dan 20 MB)."); return; }
+        write(t);
+      },
       read: builtinRead,
       inputfun: readInput,
       inputfunTakesPrompt: true,
       execLimit: null,
+      // Geen yieldLimit: in Skulpt 1.2.0 verliest een recursieve functie dan haar
+      // terugkeerwaarde als de pauze midden in de functie valt (trib(25) gaf "").
+      // Debugmodus zet op elke regel een correcte pauzeplek; breakpoints laat er
+      // maar één per PAUSE_EVERY_MS doorgaan, zodat het tempo nauwelijks lijdt.
+      yieldLimit: null,
+      debugging: true,
       killableWhile: true,
       killableFor: true,
-      yieldLimit: 100
+      breakpoints: pauseDue
     });
 
     Sk.misceval.asyncToPromise(function () {
       return Sk.importMainWithBody("<stdin>", false, codeEl.value, true);
     }, {
-      "*": function () { if (job.stopped) throw new Sk.builtin.KeyboardInterrupt("stopped"); }
+      "*": function (r) {
+        if (job.stopped) throw new Error("gestopt");
+        var type = r.data && r.data.type;
+        if ((type !== "Sk.debug" && type !== "Sk.delay") || r.$paused) return; // Skulpt hervat zelf
+        r.$paused = true;
+        // Na ASK_AFTER_MS rekentijd pauzeren tot de leerling kiest; anders kort de
+        // browser laten ademen (Stop-knop, uitvoer). Daarna dezelfde suspension terug.
+        var wait = (job.pendingAsk === null && elapsed(job) >= job.askAt) ? askContinue(job) : yieldNow();
+        return wait.then(function () { return r; });
+      }
     }).then(function () {
       if (current === job && !job.stopped) setRunning(false);
     }, function () {
       if (current !== job || job.stopped) return;
       setRunning(false);
-      var t = consoleEl.textContent;
+      var t = consoleText();
       write((t && !/\n$/.test(t) ? "\n" : "") + ERROR_MESSAGE + "\n", "err");
     });
   }
 
-  function stop() {
+  function stop(message) {
     if (!running || !current) return;
-    current.stopped = true;
+    var job = current;
+    job.stopped = true;
     if (pendingInput) {
       var pi = pendingInput; pendingInput = null;
       pi.el.remove();
       pi.resolve("");
     }
+    if (job.pendingAsk) {
+      var pa = job.pendingAsk; job.pendingAsk = null;
+      pa.el.remove();
+      pa.resolve();
+    }
     setRunning(false);
-    write("\nProgramma gestopt.\n", "sys");
+    if (message) statusEl.textContent = message; // ook zichtbaar als de console heel lang is
+    var t = consoleText();
+    write((t && !/\n$/.test(t) ? "\n" : "") + (message || "Programma gestopt.") + "\n", "sys");
   }
 
-  runBtn.addEventListener("click", run);
-  stopBtn.addEventListener("click", stop);
+  runBtn.addEventListener("click", function () { run(); });
+  stopBtn.addEventListener("click", function () { stop(); });
   codeEl.focus();
 })();
 </script>
