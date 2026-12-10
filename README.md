@@ -8,7 +8,7 @@ Statische Python-IDE op https://ide.ratatoskrtje.com. Leerlingen testen er tijde
 - `input()` werkt via een invoerveld in de console.
 - Interactieve console (`>>>`): werkt in de variabelen van de laatste run (ook na een fout of Stop), toont de waarde van een expressie zoals Python, pijltjes omhoog/omlaag voor eerdere regels. Een blok na `:` loopt door tot een lege regel; Shift+Enter geeft altijd een nieuwe regel. "Clear" (rechts in de titelbalk van de console) wist alleen de uitvoer, niet de variabelen.
 - Foutmeldingen zoals Python: traceback met `File "main.py", line N`, de regel code en het fouttype met uitleg.
-- Knop ⓘ klapt onder de kopbalk een paneel open met uitleg voor leerlingen, de schakelaars van deze sessie (`fouten=True` …), een voorbeeldadres met alle parameters en de gebruikte pakketten.
+- Knop ⓘ klapt onder de kopbalk een paneel open met uitleg voor leerlingen, wat de schakelaars in deze sessie doen (bv. "Foutmeldingen worden verborgen"), een voorbeeldadres met alle parameters en de gebruikte pakketten (versies: zie `lib/codemirror-LICENSE`).
 - Licht of donker (knop ☾/☀ rechtsboven); zonder eigen keuze volgt de pagina het toestel. Editor en console wisselen mee.
 
 ## Schakelaars (voor de leerkracht)
@@ -57,7 +57,7 @@ GitHub Pages laat de browser elk bestand 10 minuten bewaren (`max-age=600`). Kri
 cd build && npm install && npm run build
 ```
 
-Andere versies: de versies in `build/package.json` aanpassen, `npm install`, `npm run build`, en de lijst in `lib/codemirror-LICENSE` en de pakkettenlijst in het ⓘ-paneel (`index.html`, `#about`) nakijken. Alleen wat in `build/codemirror.js` staat komt mee; autocomplete, zoeken en lint bewust niet. `@codemirror/autocomplete` zit wel in de bundel omdat het Python-pakket het gebruikt, maar staat niet aan.
+Andere versies: de versies in `build/package.json` aanpassen, `npm install`, `npm run build`, en de lijst in `lib/codemirror-LICENSE` nakijken. Alleen wat in `build/codemirror.js` staat komt mee; autocomplete, zoeken en lint bewust niet. `@codemirror/autocomplete` zit wel in de bundel omdat het Python-pakket het gebruikt, maar staat niet aan.
 
 ## Publicatie
 

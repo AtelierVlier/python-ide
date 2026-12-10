@@ -134,26 +134,25 @@
 <section id="about" hidden aria-label="Over deze omgeving">
   <div id="about-scroll">
   <h2>Over IDE.ratatoskrtje.com</h2>
-  <p>Dit is een vereenvoudigde Python-omgeving die volledig in je browser draait, bedoeld voor schoolgebruik.</p>
+  <p>Dit is een vereenvoudigde Python-omgeving die volledig in je browser draait, voor schoolgebruik.</p>
   <div class="about-cols"><div>
   <h3>Gebruik</h3>
   <ul>
-    <li><b>▶ Run</b> (of Ctrl/Cmd+Enter) voert je code uit. De uitvoer en invoer gebeuren via de console onderaan.</li>
-    <li><b>■ Stop</b> stopt je programma.</li>
-    <li>Na elke 10 s rekentijd pauzeert het programma en kies je: doorgaan of stoppen.</li>
+    <li>Invoer en uitvoer gebeuren via de console onderaan.</li>
+    <li>Na elke 10 s rekentijd: doorgaan of stoppen.</li>
     <li>In de console kan je korte stukjes code of je variabelen testen.</li>
-    <li>Je code blijft bewaard bij herladen, maar niet als je het tabblad sluit. Kopieer ze op tijd.</li>
+    <li>Je code blijft bewaard bij herladen, niet bij sluiten van het tabblad.</li>
   </ul>
   </div><div>
-  <h3>In deze sessie: <code id="about-fouten"></code> · <code id="about-kleur"></code> · <code id="about-console"></code></h3>
-  <p class="muted">Je leerkracht kan deze uitzetten via het adres, bv.:</p>
-  <p><code class="copy">https://ide.ratatoskrtje.com/<wbr>?fouten=false<wbr>&amp;kleur=false<wbr>&amp;console=false</code></p>
-  <h3>Gebruikte pakketten (alle MIT-licentie)</h3>
+  <h3>In deze sessie</h3>
   <ul>
-    <li>Skulpt 1.2.0: voert de Python-code uit</li>
-    <li>CodeMirror 6 (view 6.44, state 6.7, language 6.13, commands 6.11, lang-python 6.2): de editor</li>
-    <li>Lezer (python 1.1, lr 1.4, highlight 1.2, common 1.5): ontleedt en kleurt de Python-code</li>
+    <li id="about-fouten"></li>
+    <li id="about-kleur"></li>
+    <li id="about-console"></li>
   </ul>
+  <p class="muted" style="margin-top:8px">Aan te passen via het adres:</p>
+  <p><code class="copy">https://ide.ratatoskrtje.com/<wbr>?fouten=false<wbr>&amp;kleur=false<wbr>&amp;console=false</code></p>
+  <p><b>Pakketten</b> (MIT): Skulpt 1.2.0 · CodeMirror 6 · Lezer</p>
   </div></div>
   </div>
   <div id="about-fade"></div>
@@ -306,9 +305,9 @@
   // ---- Paneel "Over" (klapt open onder de kopbalk) ----
   var infoBtn = document.getElementById("info");
   var aboutEl = document.getElementById("about");
-  document.getElementById("about-fouten").textContent = "fouten=" + (SHOW_ERRORS ? "True" : "False");
-  document.getElementById("about-kleur").textContent = "kleur=" + (HIGHLIGHT ? "True" : "False");
-  document.getElementById("about-console").textContent = "console=" + (INTERACTIVE ? "True" : "False");
+  document.getElementById("about-fouten").textContent = SHOW_ERRORS ? "Foutmeldingen worden getoond" : "Foutmeldingen worden verborgen";
+  document.getElementById("about-kleur").textContent = HIGHLIGHT ? "Code wordt ingekleurd" : "Code wordt niet ingekleurd";
+  document.getElementById("about-console").textContent = INTERACTIVE ? "Console is interactief" : "Console toont alleen uitvoer";
   var aboutScroll = document.getElementById("about-scroll");
   function updateFade() {
     var more = aboutScroll.scrollTop + aboutScroll.clientHeight < aboutScroll.scrollHeight - 2;
