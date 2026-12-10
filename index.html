@@ -13,6 +13,7 @@
     --console-bg: #ffffff; --console-text: #000000; --console-input: #000000; --console-line: #9f9f9f;
     --err: #973300; --sys: #505050; --echo: #0031a9;
     --accent: #0031a9; --accent-hover: #0000b0; --on-accent: #ffffff;
+    --ask-bg: #fff576; --ask-border: #695500;
     --syn-keyword: #0000b0; --syn-string: #3548cf; --syn-number: #003497; --syn-comment: #77492f;
     --syn-fn: #973300; --syn-class: #005f5f; --syn-escape: #0000b0; --syn-invalid: #973300;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
@@ -24,6 +25,7 @@
     --console-bg: #000000; --console-text: #ffffff; --console-input: #ffffff; --console-line: #646464;
     --err: #ffa00f; --sys: #adadad; --echo: #2fafff;
     --accent: #2fafff; --accent-hover: #00bcff; --on-accent: #000000;
+    --ask-bg: #4a4000; --ask-border: #cabf00;
     --syn-keyword: #00bcff; --syn-string: #79a8ff; --syn-number: #82b0ec; --syn-comment: #d8af7a;
     --syn-fn: #ffa00f; --syn-class: #6ae4b9; --syn-escape: #00bcff; --syn-invalid: #ffa00f;
     color-scheme: dark;
@@ -76,7 +78,19 @@
   #about .copy { user-select: all; -webkit-user-select: all; }
   #about-close { position: absolute; top: 8px; right: 8px; padding: 2px 9px; }
   #status { margin-left: auto; font-size: 13px; color: var(--muted); }
-  #status button { margin-left: 6px; font-size: 13px; padding: 3px 10px; }
+  /* Vraag na elke 10 s rekentijd: opvallende balk onder de kopbalk. */
+  #ask {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px;
+    padding: 10px 16px; background: var(--ask-bg); color: var(--text);
+    border-top: 2px solid var(--ask-border); border-bottom: 2px solid var(--ask-border);
+    font-size: 15px; font-weight: 600;
+  }
+  #ask[hidden] { display: none; }
+  #ask-text { margin-right: auto; }
+  #ask button { font-weight: 600; }
+  #ask-go { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  #ask-go:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+  #ask-stop { background: var(--bg); }
   main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   #code-pane { flex: 0 0 60%; }
@@ -138,6 +152,11 @@
   <button id="info" type="button" aria-expanded="false" aria-controls="about" title="Over deze omgeving" aria-label="Over deze omgeving">ⓘ</button>
   <button id="theme" type="button"></button>
 </header>
+<div id="ask" role="alert" hidden>
+  <span id="ask-text"></span>
+  <button id="ask-go" type="button" title="Enter">Doorgaan</button>
+  <button id="ask-stop" type="button" title="Esc">Stoppen</button>
+</div>
 <section id="about" hidden aria-label="Over deze omgeving">
   <div id="about-scroll">
   <h2>Over IDE.ratatoskrtje.com</h2>
@@ -477,26 +496,31 @@
 
   function askContinue(job) {
     pauseClock(job);
-    // De vraag staat in de kopbalk (altijd zichtbaar, ook bij een enorme console);
-    // stoppen gaat met de gewone Stop-knop ernaast.
+    // De vraag staat in een balk onder de kopbalk (altijd zichtbaar, ook bij een enorme console).
     return new Promise(function (resolve) {
       flush();
-      statusEl.textContent = "Programma loopt al " + Math.round(elapsed(job) / 1000) + " s. Doorgaan of stoppen?";
-      var go = document.createElement("button");
-      go.type = "button"; go.textContent = "Doorgaan";
-      statusEl.appendChild(go);
-      go.focus();
-      job.pendingAsk = { el: go, resolve: resolve };
-      go.addEventListener("click", function () {
-        if (job.pendingAsk === null) return;
+      statusEl.textContent = "Gepauzeerd";
+      askText.textContent = "⏸ Programma loopt al " + Math.round(elapsed(job) / 1000) + " s en is gepauzeerd.";
+      askEl.hidden = false;
+      askGo.focus();
+      job.pendingAsk = { el: askEl, resolve: resolve, go: function () {
         job.pendingAsk = null;
+        askEl.hidden = true;
         statusEl.textContent = "Bezig…";
         job.askAt = elapsed(job) + ASK_EVERY_MS;
         resumeClock(job);
         resolve();
-      });
+      } };
     });
   }
+  var askEl = document.getElementById("ask");
+  var askText = document.getElementById("ask-text");
+  var askGo = document.getElementById("ask-go");
+  askGo.addEventListener("click", function () { if (current && current.pendingAsk) current.pendingAsk.go(); });
+  document.getElementById("ask-stop").addEventListener("click", function () { stop(); });
+  askEl.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") { e.preventDefault(); stop(); }
+  });
 
   // ---- input() ----
   var pendingInput = null; // {el, resolve}
@@ -737,7 +761,7 @@
     }
     if (job.pendingAsk) {
       var pa = job.pendingAsk; job.pendingAsk = null;
-      pa.el.remove();
+      pa.el.hidden = true;
       pa.resolve();
     }
     setRunning(false);

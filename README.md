@@ -71,7 +71,7 @@ Andere versies: de versies in `build/package.json` aanpassen, `npm install`, `np
 Instellingen bovenaan het script in `index.html`; ze gelden voor het programma en voor de console:
 
 - `MAX_OUTPUT_CHARS` = 20 MB: meer uitvoer stopt het programma ("te veel uitvoer"). Alle tribonaccitermen tot n = 7624 printen is ongeveer 7,7 MB.
-- `ASK_EVERY_MS` = 10 s: na elke 10 s rekentijd pauzeert het programma en vraagt de kopbalk "Doorgaan of stoppen?". Wachten op `input()` en op die vraag telt niet mee.
+- `ASK_EVERY_MS` = 10 s: na elke 10 s rekentijd pauzeert het programma en verschijnt onder de kopbalk een gele balk "Programma loopt al N s en is gepauzeerd." met Doorgaan (Enter, heeft de focus) en Stoppen (Esc). Wachten op `input()` en op die vraag telt niet mee.
 - Uitvoer wordt per 50 ms gebundeld in de console. Na elke `print` apart scrollen maakte grote uitvoer tientallen seconden traag.
 
 Een oneindige lus herkennen kan in het algemeen niet (stopprobleem); daarom grenzen op tijd en uitvoer. Eén enkele enorme bewerking (`2 ** 10**9`) gebeurt in één stap en is niet te onderbreken; dat zou alleen kunnen door Skulpt in een Web Worker te draaien.
@@ -98,7 +98,7 @@ Daarna http://127.0.0.1:8000 openen. Testgevallen die moeten slagen:
 
 1. `naam = input("Naam? ")` en `print(f"Hallo {naam}")`: invoerveld, daarna de begroeting; daarna in de console `naam.upper()` → `'EWOUT'`.
 2. `print(y)`: traceback met `File "main.py", line 1` en `NameError: name 'y' is not defined`. Met `?f=false` alleen "Error: er is een fout opgetreden".
-3. `while True: pass`: na 10 s de vraag in de kopbalk, na Doorgaan opnieuw na 10 s; Stop werkt; daarna werkt de console weer.
+3. `while True: pass`: na 10 s de gele balk, Enter = Doorgaan, opnieuw na 20 s; Esc of Stoppen stopt; daarna werkt de console weer.
 4. Naïeve recursieve `trib(25)` (trib(0) = trib(1) = 0, trib(2) = 1): 755476.
 5. Iteratieve tribonacci voor n = 7624: getal van 2017 cijfers; alle termen printen gaat in minder dan een seconde.
 6. `while True: print("spam")`: stopt bij 20 MB uitvoer.
