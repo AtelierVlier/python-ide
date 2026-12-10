@@ -1,0 +1,16 @@
+{
+  "name": "python-ide-build",
+  "private": true,
+  "description": "Bouwt lib/codemirror.min.js (CodeMirror 6, alleen wat de IDE gebruikt). Zie README.md, 'CodeMirror bijwerken'.",
+  "scripts": {
+    "build": "esbuild codemirror.js --bundle --minify --format=iife --global-name=CM --legal-comments=none --outfile=../lib/codemirror.min.js"
+  },
+  "devDependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.2",
+    "esbuild": "^0.25.0"
+  }
+}

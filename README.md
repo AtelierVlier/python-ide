@@ -2,18 +2,45 @@
 
 Statische Python-IDE op https://ide.ratatoskrtje.com. Leerlingen testen er tijdens een afgeschermd examen hun code en kopiëren die daarna naar een antwoordformulier.
 
-- Alles draait in de browser met [Skulpt](https://skulpt.org) 1.2.0 (MIT, zie `lib/LICENSE`). Er is geen backend en geen CDN: de pagina laadt alleen bestanden van haar eigen domein, zodat het examennetwerk maar één domein hoeft toe te laten.
-- Geen autocomplete en geen syntaxkleuring, wel regelnummers. `input()` werkt via een invoerveld in de console. Elke fout toont alleen "Error: er is een fout opgetreden".
-- Code blijft bewaard in de browser (localStorage).
+- Alles draait in de browser: [Skulpt](https://skulpt.org) 1.2.0 voert de Python-code uit, [CodeMirror 6](https://codemirror.net) is de editor. Er is geen backend en geen CDN: de pagina laadt alleen bestanden van haar eigen domein, zodat het examennetwerk maar één domein hoeft toe te laten.
+- Code boven, console onder (60/40). De balk ertussen is versleepbaar (pijltjes werken ook; dubbelklik zet hem terug op 60/40).
+- Editor met regelnummers, Python-kleuring en inspringen. Geen autocomplete.
+- `input()` werkt via een invoerveld in de console.
+- Interactieve console (`>>>`): werkt in de variabelen van de laatste run (ook na een fout of Stop), toont de waarde van een expressie zoals Python, pijltjes omhoog/omlaag voor eerdere regels. Een blok na `:` loopt door tot een lege regel; Shift+Enter geeft altijd een nieuwe regel. "Console wissen" wist alleen de uitvoer, niet de variabelen.
+- Foutmeldingen zoals Python: traceback met `File "main.py", line N`, de regel code en het fouttype met uitleg.
+- Code en de stand van de balk blijven bewaard in de browser (localStorage).
+
+## Schakelaars (voor de leerkracht)
+
+Drie booleans, standaard `true`. Per examen uit te zetten via het adres, bv.
+`https://ide.ratatoskrtje.com/?fouten=false&kleur=false&console=false`
+
+| Parameter | In de code | `false` betekent |
+|---|---|---|
+| `fouten` | `SHOW_ERRORS` | elke fout toont alleen "Error: er is een fout opgetreden" |
+| `kleur` | `HIGHLIGHT` | geen syntaxkleuring |
+| `console` | `INTERACTIVE` | geen `>>>`-regel (`input()` werkt wel) |
+
+Alleen `true` en `false` tellen (hoofdletters maken niet uit). Een andere waarde wordt genegeerd met een waarschuwing in de ontwikkelaarsconsole; dan geldt `true`. In een vergrendelde examenbrowser kan de leerling het adres niet wijzigen; in een gewone browser wel.
 
 ## Bestanden
 
 | Bestand | Wat |
 |---|---|
-| `index.html` | de hele IDE (HTML, CSS, JS) |
+| `index.html` | de IDE (HTML, CSS, JS) |
 | `lib/skulpt.min.js`, `lib/skulpt-stdlib.js`, `lib/LICENSE` | uit het npm-pakket `skulpt@1.2.0` (`package/dist/…` en `package/LICENSE`) |
+| `lib/codemirror.min.js`, `lib/codemirror-LICENSE` | CodeMirror 6, gebundeld door `build/` (ca. 365 KB, 123 KB gecomprimeerd) |
+| `build/` | bouwt `lib/codemirror.min.js`: `codemirror.js` zegt welke delen erin zitten, `package-lock.json` legt de versies vast |
 | `CNAME` | custom domain voor GitHub Pages |
 | `.nojekyll` | GitHub Pages serveert de bestanden zoals ze zijn |
+
+## CodeMirror bijwerken
+
+```bash
+cd build && npm install && npm run build
+```
+
+Andere versies: de versies in `build/package.json` aanpassen, `npm install`, `npm run build`, en de lijst in `lib/codemirror-LICENSE` nakijken. Alleen wat in `build/codemirror.js` staat komt mee; autocomplete, zoeken en lint bewust niet. `@codemirror/autocomplete` zit wel in de bundel omdat het Python-pakket het gebruikt, maar staat niet aan.
 
 ## Publicatie
 
@@ -23,7 +50,7 @@ Statische Python-IDE op https://ide.ratatoskrtje.com. Leerlingen testen er tijde
 
 ## Limieten tegen vastlopen
 
-Instellingen bovenaan het script in `index.html`:
+Instellingen bovenaan het script in `index.html`; ze gelden voor het programma en voor de console:
 
 - `MAX_OUTPUT_CHARS` = 20 MB: meer uitvoer stopt het programma ("te veel uitvoer"). Alle tribonaccitermen tot n = 7624 printen is ongeveer 7,7 MB.
 - `ASK_AFTER_MS` = 10 s rekentijd: daarna pauzeert het programma en vraagt de kopbalk "Doorgaan of stoppen?". Na Doorgaan opnieuw na `ASK_AGAIN_MS` = 30 s. Wachten op `input()` en op die vraag telt niet mee.
@@ -31,15 +58,15 @@ Instellingen bovenaan het script in `index.html`:
 
 Een oneindige lus herkennen kan in het algemeen niet (stopprobleem); daarom grenzen op tijd en uitvoer. Eén enkele enorme bewerking (`2 ** 10**9`) gebeurt in één stap en is niet te onderbreken; dat zou alleen kunnen door Skulpt in een Web Worker te draaien.
 
-## Valkuil in Skulpt 1.2.0: geen `yieldLimit`
+## Skulpt 1.2.0: valkuilen en verschillen met Python
 
-Met `yieldLimit` pauzeert Skulpt midden in een functie. Valt die pauze in een recursieve functie, dan raakt de terugkeerwaarde stil kwijt: `print(trib(25))` met naïeve recursie gaf een lege regel, `r = trib(25)` gaf een NameError.
-
-Daarom: `yieldLimit: null`, `debugging: true` (correcte pauzeplek op elke regel) en een eigen `breakpoints`-functie die maar één pauze per 100 ms doorlaat (`PAUSE_EVERY_MS`). Kost ongeveer 1,5× snelheid bij diepe recursie, bij lussen nauwelijks. Zo blijven recursie en lussen stopbaar.
-
-Verder: `Sk.builtin.KeyboardInterrupt` bestaat niet in 1.2.0; stoppen gooit een gewone `Error`.
-
-Verschil met gewone Python: Skulpt heeft geen recursielimiet van 1000; recursie met memo tot n = 7624 werkt hier wel.
+- **Geen `yieldLimit`.** Met `yieldLimit` pauzeert Skulpt midden in een functie; valt die pauze in een recursieve functie, dan raakt de terugkeerwaarde stil kwijt (`print(trib(25))` gaf een lege regel, `r = trib(25)` een NameError). Daarom `yieldLimit: null`, `debugging: true` (correcte pauzeplek op elke regel) en een eigen `breakpoints`-functie die maar één pauze per 100 ms doorlaat (`PAUSE_EVERY_MS`). Kost ongeveer 1,5× snelheid bij diepe recursie, bij lussen nauwelijks.
+- **Geen `exec()`.** De console compileert elke regel met `Sk.compile` en roept de gecompileerde module aan met de globals van de laatste run (`Sk.sysmodules['__main__'].$d`).
+- `Sk.builtin.KeyboardInterrupt` bestaat niet; stoppen gooit een gewone `Error`.
+- Sommige meldingen verschillen van gewone Python: `1/0` geeft "integer division or modulo by zero" (Python: "division by zero"), een syntaxfout meestal "bad input". Fouttype en regelnummer kloppen.
+- De traceback toont geen functienamen (`in f`): Skulpt geeft die niet mee.
+- Geen recursielimiet van 1000 zoals gewone Python; de grens is die van de browser en hangt af van de functie: ongeveer 4000 tot 7500 niveaus (Chrome). Recursieve tribonacci met memo tot n = 7624 geeft dus een RecursionError, net als in gewone Python; iteratief werkt wel.
+- In de console toont `a; b` geen waarde (Python toont elke expressie op zo'n regel); `b` alleen wel.
 
 ## Lokaal testen
 
@@ -51,9 +78,11 @@ python3 -c 'import functools,http.server,socketserver as s;s.TCPServer.allow_reu
 
 Daarna http://127.0.0.1:8000 openen. Testgevallen die moeten slagen:
 
-1. `naam = input("Naam? ")` en `print(f"Hallo {naam}")`: invoerveld, daarna de begroeting.
-2. `print(y)`: alleen "Error: er is een fout opgetreden".
-3. `while True: pass`: na 10 s de vraag in de kopbalk; Stop werkt.
+1. `naam = input("Naam? ")` en `print(f"Hallo {naam}")`: invoerveld, daarna de begroeting; daarna in de console `naam.upper()` → `'EWOUT'`.
+2. `print(y)`: traceback met `File "main.py", line 1` en `NameError: name 'y' is not defined`. Met `?fouten=false` alleen "Error: er is een fout opgetreden".
+3. `while True: pass`: na 10 s de vraag in de kopbalk; Stop werkt; daarna werkt de console weer.
 4. Naïeve recursieve `trib(25)` (trib(0) = trib(1) = 0, trib(2) = 1): 755476.
 5. Iteratieve tribonacci voor n = 7624: getal van 2017 cijfers; alle termen printen gaat in minder dan een seconde.
 6. `while True: print("spam")`: stopt bij 20 MB uitvoer.
+7. Console na `x = 5`: `type(x)` → `<class 'int'>`; een `for`-blok over twee regels; `z` → NameError-traceback met `File "<console>"`.
+8. Editor: Enter na `:` springt in, Backspace haalt een niveau weg, Ctrl/Cmd+Enter voert uit, geen suggesties bij typen. Met `?kleur=false` geen kleuring, met `?console=false` geen `>>>`.
