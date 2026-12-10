@@ -8,7 +8,7 @@ Statische Python-IDE op https://ide.ratatoskrtje.com. Leerlingen testen er tijde
 - `input()` werkt via een invoerveld in de console.
 - Interactieve console (`>>>`): werkt in de variabelen van de laatste run (ook na een fout of Stop), toont de waarde van een expressie zoals Python, pijltjes omhoog/omlaag voor eerdere regels. Een blok na `:` loopt door tot een lege regel; Shift+Enter geeft altijd een nieuwe regel. "Console wissen" wist alleen de uitvoer, niet de variabelen.
 - Foutmeldingen zoals Python: traceback met `File "main.py", line N`, de regel code en het fouttype met uitleg.
-- Code en de stand van de balk blijven bewaard in de browser (localStorage).
+- Licht of donker (knop ☾/☀ rechtsboven); zonder eigen keuze volgt de pagina het toestel. Editor en console wisselen mee.
 
 ## Schakelaars (voor de leerkracht)
 
@@ -22,6 +22,16 @@ Drie booleans, standaard `true`. Per examen uit te zetten via het adres, bv.
 | `console` | `INTERACTIVE` | geen `>>>`-regel (`input()` werkt wel) |
 
 Alleen `true` en `false` tellen (hoofdletters maken niet uit). Een andere waarde wordt genegeerd met een waarschuwing in de ontwikkelaarsconsole; dan geldt `true`. In een vergrendelde examenbrowser kan de leerling het adres niet wijzigen; in een gewone browser wel.
+
+## Opslag in de browser
+
+| Sleutel | Waar | Inhoud | Hoe lang |
+|---|---|---|---|
+| `python-ide-code` | sessionStorage | de code in de editor | tot het tabblad sluit (overleeft herladen) |
+| `python-ide-split` | localStorage | stand van de balk (getal) | blijvend |
+| `python-ide-theme` | localStorage | `light` of `dark`, alleen na een klik op de knop | blijvend |
+
+De code staat bewust niet in localStorage: niets van een vorige sessie (bv. een oefensessie vóór het examen) komt terug. Oudere versies bewaarden de code wel in localStorage; de pagina wist die sleutel bij elke laadbeurt. Variabelen van de console, de geschiedenis met pijltjes en ongedaan maken staan alleen in het geheugen.
 
 ## Bestanden
 
@@ -53,7 +63,7 @@ Andere versies: de versies in `build/package.json` aanpassen, `npm install`, `np
 Instellingen bovenaan het script in `index.html`; ze gelden voor het programma en voor de console:
 
 - `MAX_OUTPUT_CHARS` = 20 MB: meer uitvoer stopt het programma ("te veel uitvoer"). Alle tribonaccitermen tot n = 7624 printen is ongeveer 7,7 MB.
-- `ASK_AFTER_MS` = 10 s rekentijd: daarna pauzeert het programma en vraagt de kopbalk "Doorgaan of stoppen?". Na Doorgaan opnieuw na `ASK_AGAIN_MS` = 30 s. Wachten op `input()` en op die vraag telt niet mee.
+- `ASK_EVERY_MS` = 10 s: na elke 10 s rekentijd pauzeert het programma en vraagt de kopbalk "Doorgaan of stoppen?". Wachten op `input()` en op die vraag telt niet mee.
 - Uitvoer wordt per 50 ms gebundeld in de console. Na elke `print` apart scrollen maakte grote uitvoer tientallen seconden traag.
 
 Een oneindige lus herkennen kan in het algemeen niet (stopprobleem); daarom grenzen op tijd en uitvoer. Eén enkele enorme bewerking (`2 ** 10**9`) gebeurt in één stap en is niet te onderbreken; dat zou alleen kunnen door Skulpt in een Web Worker te draaien.
@@ -80,9 +90,11 @@ Daarna http://127.0.0.1:8000 openen. Testgevallen die moeten slagen:
 
 1. `naam = input("Naam? ")` en `print(f"Hallo {naam}")`: invoerveld, daarna de begroeting; daarna in de console `naam.upper()` → `'EWOUT'`.
 2. `print(y)`: traceback met `File "main.py", line 1` en `NameError: name 'y' is not defined`. Met `?fouten=false` alleen "Error: er is een fout opgetreden".
-3. `while True: pass`: na 10 s de vraag in de kopbalk; Stop werkt; daarna werkt de console weer.
+3. `while True: pass`: na 10 s de vraag in de kopbalk, na Doorgaan opnieuw na 10 s; Stop werkt; daarna werkt de console weer.
 4. Naïeve recursieve `trib(25)` (trib(0) = trib(1) = 0, trib(2) = 1): 755476.
 5. Iteratieve tribonacci voor n = 7624: getal van 2017 cijfers; alle termen printen gaat in minder dan een seconde.
 6. `while True: print("spam")`: stopt bij 20 MB uitvoer.
 7. Console na `x = 5`: `type(x)` → `<class 'int'>`; een `for`-blok over twee regels; `z` → NameError-traceback met `File "<console>"`.
-8. Editor: Enter na `:` springt in, Backspace haalt een niveau weg, Ctrl/Cmd+Enter voert uit, geen suggesties bij typen. Met `?kleur=false` geen kleuring, met `?console=false` geen `>>>`.
+8. Opslag: herladen houdt de code; een nieuw tabblad start leeg; in localStorage staat geen code.
+9. Licht/donker: de knop wisselt editor en console; zonder eigen keuze volgt de pagina het toestel.
+10. Editor: Enter na `:` springt in, Backspace haalt een niveau weg, Ctrl/Cmd+Enter voert uit, geen suggesties bij typen. Met `?kleur=false` geen kleuring, met `?console=false` geen `>>>`.

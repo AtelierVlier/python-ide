@@ -7,9 +7,20 @@
 <style>
   :root {
     --bg: #f6f6f4; --panel: #ffffff; --border: #d4d4d0; --text: #1d1d1b;
-    --muted: #8a8a85; --gutter: #efefec; --console-bg: #1e1e1e; --console-text: #e6e6e6;
-    --err: #ff8a80; --accent: #2b6cb0;
+    --muted: #8a8a85; --gutter: #efefec; --hover: #f0f0ee; --split-hover: #d9e4f0;
+    --console-bg: #fbfbfa; --console-text: #1d1d1b; --console-input: #000000; --console-line: #b5b5b0;
+    --err: #c0362c; --sys: #7a7a75; --echo: #2b6cb0;
+    --accent: #2b6cb0; --accent-hover: #245a94;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #18181a; --panel: #222225; --border: #3a3a3e; --text: #e4e4e2;
+    --muted: #9a9a95; --gutter: #2a2a2d; --hover: #2e2e32; --split-hover: #2f4258;
+    --console-bg: #161618; --console-text: #e6e6e6; --console-input: #ffffff; --console-line: #666666;
+    --err: #ff8a80; --sys: #9a9a9a; --echo: #9cc4ff;
+    --accent: #2f6fba; --accent-hover: #3b7fce;
+    color-scheme: dark;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
@@ -27,10 +38,11 @@
     font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 6px;
     border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
   }
-  button:hover:not(:disabled) { background: #f0f0ee; }
+  button:hover:not(:disabled) { background: var(--hover); }
   button:disabled { opacity: .45; cursor: default; }
   #run { background: var(--accent); border-color: var(--accent); color: #fff; }
-  #run:hover:not(:disabled) { background: #245a94; }
+  #run:hover:not(:disabled) { background: var(--accent-hover); }
+  #theme { padding: 6px 10px; min-width: 38px; }
   #status { margin-left: auto; font-size: 13px; color: var(--muted); }
   #status button { margin-left: 6px; font-size: 13px; padding: 3px 10px; }
   main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -46,7 +58,7 @@
     border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
     touch-action: none;
   }
-  #splitter:hover, #splitter:focus, #splitter.dragging { background: #d9e4f0; outline: none; }
+  #splitter:hover, #splitter:focus, #splitter.dragging { background: var(--split-hover); outline: none; }
   .mono { font-family: var(--mono); font-size: 14px; line-height: 21px; }
   #editor { flex: 1; min-height: 0; background: var(--panel); }
   #editor .cm-editor { height: 100%; }
@@ -56,20 +68,30 @@
   }
   #out { margin: 0; font: inherit; white-space: pre-wrap; word-break: break-word; }
   #out .err { color: var(--err); }
-  #out .sys { color: #9a9a9a; }
-  #out .echo { color: #9cc4ff; }
+  #out .sys { color: var(--sys); }
+  #out .echo { color: var(--echo); }
   #out input {
-    font: inherit; color: #fff; background: transparent; border: 0; outline: none;
-    border-bottom: 1px solid #666; min-width: 12ch; width: 60%; padding: 0;
+    font: inherit; color: var(--console-input); background: transparent; border: 0; outline: none;
+    border-bottom: 1px solid var(--console-line); min-width: 12ch; width: 60%; padding: 0;
   }
   #prompt { display: flex; align-items: flex-start; }
   #prompt[hidden] { display: none; }
-  #prompt .ps { color: #9cc4ff; white-space: pre; user-select: none; }
+  #prompt .ps { color: var(--echo); white-space: pre; user-select: none; }
   #repl {
-    flex: 1; font: inherit; color: #fff; background: transparent; border: 0; outline: none;
+    flex: 1; font: inherit; color: var(--console-input); background: transparent; border: 0; outline: none;
     resize: none; padding: 0; margin: 0; overflow: hidden; white-space: pre; tab-size: 4;
   }
 </style>
+<script>
+  // Licht/donker vóór het tekenen kiezen (geen flits): eigen keuze, anders die van het toestel.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("python-ide-theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark")
+      t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
 </head>
 <body>
 <header>
@@ -78,6 +100,7 @@
   <button id="stop" type="button" disabled>■ Stop</button>
   <button id="clear" type="button" title="Wist de uitvoer; variabelen blijven bewaard">Console wissen</button>
   <span id="status"></span>
+  <button id="theme" type="button"></button>
 </header>
 <main id="main">
   <section class="pane" id="code-pane">
@@ -124,13 +147,16 @@
 
   // ---- Instellingen ----
   var ERROR_MESSAGE = "Error: er is een fout opgetreden";
-  var SAVE_CODE = true;                    // code bewaren in de browser (localStorage)
+  // Opslag: de code alleen in sessionStorage (overleeft herladen, weg zodra het tabblad
+  // sluit), zodat niets van een vorige sessie terugkomt. In localStorage staan alleen
+  // voorkeuren: de stand van de balk en licht/donker.
+  var SAVE_CODE = true;                    // code bewaren zolang het tabblad open is
   var STORAGE_KEY = "python-ide-code";
   var SPLIT_KEY = "python-ide-split";
+  var THEME_KEY = "python-ide-theme";
   var SPLIT_DEFAULT = 60;                  // % van de hoogte voor de code
   var MAX_OUTPUT_CHARS = 20 * 1024 * 1024; // harde grens: meer uitvoer stopt het programma
-  var ASK_AFTER_MS = 10000;                // na 10 s rekentijd vragen: doorgaan of stoppen?
-  var ASK_AGAIN_MS = 30000;                // na "Doorgaan" opnieuw vragen na nog 30 s
+  var ASK_EVERY_MS = 10000;                // elke 10 s rekentijd vragen: doorgaan of stoppen?
   var PAUSE_EVERY_MS = 100;                // hoe vaak Skulpt de browser even laat ademen
   var MAIN_FILE = "main";                  // naam in tracebacks: File "main.py"
   var CONSOLE_FILE = "<console>";
@@ -144,9 +170,37 @@
   var promptEl = document.getElementById("prompt");
   var replEl = document.getElementById("repl");
 
+  // Oudere versies bewaarden de code in localStorage: opruimen.
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+
+  // ---- Licht/donker ----
+  var themeBtn = document.getElementById("theme");
+  function currentTheme() { return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light"; }
+
   // ---- Editor (CodeMirror 6) ----
   var savedCode = "";
-  if (SAVE_CODE) { try { savedCode = localStorage.getItem(STORAGE_KEY) || ""; } catch (e) {} }
+  if (SAVE_CODE) { try { savedCode = sessionStorage.getItem(STORAGE_KEY) || ""; } catch (e) {} }
+  // Kleuring voor de donkere modus (de standaardstijl van CodeMirror is voor licht).
+  var t = CM.tags;
+  var darkHighlight = CM.HighlightStyle.define([
+    { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.operatorKeyword], color: "#c792ea" },
+    { tag: [t.string, t.special(t.string), t.regexp], color: "#a5d6a7" },
+    { tag: [t.number, t.bool, t.null, t.atom], color: "#f4b183" },
+    { tag: t.comment, color: "#8a8f98", fontStyle: "italic" },
+    { tag: [t.function(t.definition(t.variableName)), t.function(t.variableName)], color: "#82b1ff" },
+    { tag: [t.className, t.definition(t.className)], color: "#ffd479" },
+    { tag: t.self, color: "#f07178" },
+    { tag: t.invalid, color: "#ff6b6b" }
+  ]);
+  var themeConf = new CM.Compartment();
+  function editorTheme(theme) {
+    var ext = [CM.EditorView.theme({
+      ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--text)" },
+      ".cm-activeLineGutter": { background: "transparent" }
+    }, { dark: theme === "dark" })];
+    if (HIGHLIGHT) ext.push(CM.syntaxHighlighting(theme === "dark" ? darkHighlight : CM.defaultHighlightStyle, { fallback: true }));
+    return ext;
+  }
   var extensions = [
     CM.lineNumbers(),
     CM.history(),
@@ -161,7 +215,7 @@
       "data-gramm": "false", "data-gramm_editor": "false", "data-enable-grammarly": "false"
     }),
     CM.EditorView.updateListener.of(function (u) {
-      if (u.docChanged && SAVE_CODE) { try { localStorage.setItem(STORAGE_KEY, u.state.doc.toString()); } catch (e) {} }
+      if (u.docChanged && SAVE_CODE) { try { sessionStorage.setItem(STORAGE_KEY, u.state.doc.toString()); } catch (e) {} }
     }),
     CM.EditorView.theme({
       "&": { height: "100%", fontSize: "14px" },
@@ -171,14 +225,36 @@
       ".cm-line": { padding: "0 12px" },
       ".cm-gutters": { background: "var(--gutter)", color: "var(--muted)", borderRight: "1px solid var(--border)" },
       ".cm-lineNumbers .cm-gutterElement": { minWidth: "40px", padding: "0 8px 0 4px" }
-    })
+    }),
+    themeConf.of(editorTheme(currentTheme()))
   ];
-  if (HIGHLIGHT) extensions.push(CM.syntaxHighlighting(CM.defaultHighlightStyle, { fallback: true }));
   var editor = new CM.EditorView({
     state: CM.EditorState.create({ doc: savedCode, extensions: extensions }),
     parent: document.getElementById("editor")
   });
   function getCode() { return editor.state.doc.toString(); }
+
+  function applyTheme(theme, save) {
+    document.documentElement.setAttribute("data-theme", theme);
+    editor.dispatch({ effects: themeConf.reconfigure(editorTheme(theme)) });
+    var next = theme === "dark" ? "licht" : "donker";
+    themeBtn.textContent = theme === "dark" ? "☀" : "☾";
+    themeBtn.title = "Naar " + next + "e modus";
+    themeBtn.setAttribute("aria-label", "Naar " + next + "e modus");
+    if (save) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
+  }
+  applyTheme(currentTheme(), false);
+  themeBtn.addEventListener("click", function () { applyTheme(currentTheme() === "dark" ? "light" : "dark", true); });
+  // Zonder eigen keuze volgt de pagina het toestel, ook als dat wisselt.
+  if (window.matchMedia) {
+    var mq = matchMedia("(prefers-color-scheme: dark)");
+    var follow = function (e) {
+      var own = null;
+      try { own = localStorage.getItem(THEME_KEY); } catch (x) {}
+      if (own !== "light" && own !== "dark") applyTheme(e.matches ? "dark" : "light", false);
+    };
+    if (mq.addEventListener) mq.addEventListener("change", follow); else if (mq.addListener) mq.addListener(follow);
+  }
 
   // ---- Verhouding code/console (versleepbaar) ----
   var mainEl = document.getElementById("main");
@@ -313,7 +389,7 @@
         if (job.pendingAsk === null) return;
         job.pendingAsk = null;
         statusEl.textContent = "Bezig…";
-        job.askAt = elapsed(job) + ASK_AGAIN_MS;
+        job.askAt = elapsed(job) + ASK_EVERY_MS;
         resumeClock(job);
         resolve();
       });
@@ -393,7 +469,7 @@
 
   function startJob() {
     var job = { stopped: false, outChars: 0, busyMs: 0, segStart: now(),
-                askAt: ASK_AFTER_MS, pendingAsk: null };
+                askAt: ASK_EVERY_MS, pendingAsk: null };
     current = job;
     setRunning(true);
     Sk.configure({
@@ -428,7 +504,7 @@
         var type = r.data && r.data.type;
         if ((type !== "Sk.debug" && type !== "Sk.delay") || r.$paused) return; // Skulpt hervat zelf
         r.$paused = true;
-        // Na ASK_AFTER_MS rekentijd pauzeren tot de leerling kiest; anders kort de
+        // Na elke ASK_EVERY_MS rekentijd pauzeren tot de leerling kiest; anders kort de
         // browser laten ademen (Stop-knop, uitvoer). Daarna dezelfde suspension terug.
         var wait = (job.pendingAsk === null && elapsed(job) >= job.askAt) ? askContinue(job) : yieldNow();
         return wait.then(function () { return r; });
