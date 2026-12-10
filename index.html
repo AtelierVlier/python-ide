@@ -5,21 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Python IDE</title>
 <style>
+  /* Kleuren: Modus themes, deuteranopia-varianten (Protesilaos Stavrou, GPL-3), zie README.
+     Elke tekstkleur haalt minstens 7:1 contrast (WCAG AAA) op de achtergrond waar ze staat. */
   :root {
-    --bg: #f6f6f4; --panel: #ffffff; --border: #d4d4d0; --text: #1d1d1b;
-    --muted: #8a8a85; --gutter: #efefec; --hover: #f0f0ee; --split-hover: #d9e4f0;
-    --console-bg: #fbfbfa; --console-text: #1d1d1b; --console-input: #000000; --console-line: #b5b5b0;
-    --err: #c0362c; --sys: #7a7a75; --echo: #2b6cb0;
-    --accent: #2b6cb0; --accent-hover: #245a94;
+    --bg: #ffffff; --panel: #f2f2f2; --border: #9f9f9f; --text: #000000;
+    --muted: #505050; --gutter: #f2f2f2; --hover: #e0e0e0; --split-hover: #c4c4c4;
+    --console-bg: #ffffff; --console-text: #000000; --console-input: #000000; --console-line: #9f9f9f;
+    --err: #973300; --sys: #505050; --echo: #0031a9;
+    --accent: #0031a9; --accent-hover: #0000b0; --on-accent: #ffffff;
+    --syn-keyword: #0000b0; --syn-string: #3548cf; --syn-number: #003497; --syn-comment: #77492f;
+    --syn-fn: #973300; --syn-class: #005f5f; --syn-escape: #0000b0; --syn-invalid: #973300;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
     color-scheme: light;
   }
   :root[data-theme="dark"] {
-    --bg: #18181a; --panel: #222225; --border: #3a3a3e; --text: #e4e4e2;
-    --muted: #9a9a95; --gutter: #2a2a2d; --hover: #2e2e32; --split-hover: #2f4258;
-    --console-bg: #161618; --console-text: #e6e6e6; --console-input: #ffffff; --console-line: #666666;
-    --err: #ff8a80; --sys: #9a9a9a; --echo: #9cc4ff;
-    --accent: #2f6fba; --accent-hover: #3b7fce;
+    --bg: #000000; --panel: #1e1e1e; --border: #646464; --text: #ffffff;
+    --muted: #adadad; --gutter: #1e1e1e; --hover: #303030; --split-hover: #535353;
+    --console-bg: #000000; --console-text: #ffffff; --console-input: #ffffff; --console-line: #646464;
+    --err: #ffa00f; --sys: #adadad; --echo: #2fafff;
+    --accent: #2fafff; --accent-hover: #00bcff; --on-accent: #000000;
+    --syn-keyword: #00bcff; --syn-string: #79a8ff; --syn-number: #82b0ec; --syn-comment: #d8af7a;
+    --syn-fn: #ffa00f; --syn-class: #6ae4b9; --syn-escape: #00bcff; --syn-invalid: #ffa00f;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
@@ -39,12 +45,12 @@
   }
   button:hover:not(:disabled) { background: var(--hover); }
   button:disabled { opacity: .45; cursor: default; }
-  #run { background: var(--accent); border-color: var(--accent); color: #fff; }
-  #run:hover:not(:disabled) { background: var(--accent-hover); }
+  #run { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  #run:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
   #theme, #info { padding: 6px 10px; min-width: 38px; }
   #info[aria-expanded="true"] { background: var(--hover); }
   /* Paneel: natuurlijke hoogte, maar code en console houden minstens ca. 200 px. */
-  #about { position: relative; background: var(--panel); border-bottom: 1px solid var(--border); }
+  #about { position: relative; background: var(--bg); border-bottom: 1px solid var(--border); }
   #about[hidden] { display: none; }
   #about-scroll {
     max-height: max(120px, calc(100vh - 260px)); overflow: auto;
@@ -56,7 +62,7 @@
   /* Hint dat er meer tekst is (ook als het systeem de scrollbalk verbergt). */
   #about-fade {
     position: absolute; left: 0; right: 0; bottom: 0; height: 36px; pointer-events: none;
-    background: linear-gradient(to bottom, transparent, var(--panel));
+    background: linear-gradient(to bottom, transparent, var(--bg));
     box-shadow: inset 0 -1px 0 var(--border); opacity: 0; transition: opacity .15s;
   }
   #about.more #about-fade { opacity: 1; }
@@ -64,7 +70,8 @@
   #about h3 { font-size: 14px; margin: 12px 0 4px; }
   #about p { margin: 0 0 6px; }
   #about ul { margin: 0; padding-left: 20px; }
-  #about code { font-family: var(--mono); font-size: 13px; background: var(--gutter); padding: 1px 4px; border-radius: 4px; }
+  #about code { font-family: var(--mono); font-size: 13px; background: var(--panel); padding: 1px 4px; border-radius: 4px; }
+  #about .key { color: var(--accent); font-weight: 700; }
   #about .muted { color: var(--muted); font-style: italic; }
   #about .copy { user-select: all; -webkit-user-select: all; }
   #about-close { position: absolute; top: 8px; right: 8px; padding: 2px 9px; }
@@ -90,7 +97,7 @@
   }
   #splitter:hover, #splitter:focus, #splitter.dragging { background: var(--split-hover); outline: none; }
   .mono { font-family: var(--mono); font-size: 14px; line-height: 21px; }
-  #editor { flex: 1; min-height: 0; background: var(--panel); }
+  #editor { flex: 1; min-height: 0; background: var(--bg); }
   #editor .cm-editor { height: 100%; }
   #console {
     flex: 1; margin: 0; padding: 10px 12px; overflow: auto;
@@ -147,9 +154,9 @@
   </div><div>
   <h3>In deze sessie</h3>
   <ul>
-    <li id="about-fouten"></li>
-    <li id="about-kleur"></li>
-    <li id="about-console"></li>
+    <li id="about-f"></li>
+    <li id="about-c"></li>
+    <li id="about-i"></li>
   </ul>
   <p class="muted" style="margin-top:8px">Aan te passen via het adres:</p>
   <p><code class="copy" id="about-url"></code></p>
@@ -187,7 +194,8 @@
 
   // ---- Schakelaars (booleans) ----
   // Standaard alles aan. De leerkracht kan ze per examen uitzetten via het adres,
-  // bv. ?fouten=false&kleur=false&console=false (alleen true/false, hoofdletters maken niet uit).
+  // bv. ?f=false&c=false&i=false (alleen true/false, hoofdletters maken niet uit).
+  // f = foutmeldingen, c = code inkleuren, i = interactieve console.
   var params = new URLSearchParams(location.search);
   function boolParam(name, dflt) {
     var v = params.get(name);
@@ -198,9 +206,12 @@
     console.warn("Python IDE: ?" + name + "=" + params.get(name) + " genegeerd; gebruik true of false.");
     return dflt;
   }
-  var SHOW_ERRORS = boolParam("fouten", true);  // echte Python-foutmeldingen; false = alleen ERROR_MESSAGE
-  var HIGHLIGHT = boolParam("kleur", true);     // syntaxkleuring in de editor
-  var INTERACTIVE = boolParam("console", true); // interactieve console (>>>)
+  var SHOW_ERRORS = boolParam("f", true);  // echte Python-foutmeldingen; false = alleen ERROR_MESSAGE
+  var HIGHLIGHT = boolParam("c", true);    // syntaxkleuring in de editor
+  var INTERACTIVE = boolParam("i", true);  // interactieve console (>>>)
+  ["fouten", "kleur", "console"].forEach(function (old) {
+    if (params.has(old)) console.warn("Python IDE: ?" + old + "= bestaat niet meer; gebruik ?f=, ?c= en ?i=.");
+  });
 
   // ---- Instellingen ----
   var ERROR_MESSAGE = "Error: er is een fout opgetreden";
@@ -237,17 +248,17 @@
   // ---- Editor (CodeMirror 6) ----
   var savedCode = "";
   if (SAVE_CODE) { try { savedCode = sessionStorage.getItem(STORAGE_KEY) || ""; } catch (e) {} }
-  // Kleuring voor de donkere modus (de standaardstijl van CodeMirror is voor licht).
+  // Syntaxkleuring (Modus, zie de CSS-variabelen --syn-*): één stijl voor licht en donker.
   var t = CM.tags;
-  var darkHighlight = CM.HighlightStyle.define([
-    { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.operatorKeyword], color: "#c792ea" },
-    { tag: [t.string, t.special(t.string), t.regexp], color: "#a5d6a7" },
-    { tag: [t.number, t.bool, t.null, t.atom], color: "#f4b183" },
-    { tag: t.comment, color: "#8a8f98", fontStyle: "italic" },
-    { tag: [t.function(t.definition(t.variableName)), t.function(t.variableName)], color: "#82b1ff" },
-    { tag: [t.className, t.definition(t.className)], color: "#ffd479" },
-    { tag: t.self, color: "#f07178" },
-    { tag: t.invalid, color: "#ff6b6b" }
+  var highlight = CM.HighlightStyle.define([
+    { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword, t.operatorKeyword], color: "var(--syn-keyword)" },
+    { tag: [t.string, t.special(t.string), t.regexp], color: "var(--syn-string)" },
+    { tag: t.escape, color: "var(--syn-escape)" },
+    { tag: [t.number, t.bool, t.null, t.atom], color: "var(--syn-number)" },
+    { tag: t.comment, color: "var(--syn-comment)", fontStyle: "italic" },
+    { tag: [t.function(t.definition(t.variableName)), t.function(t.variableName)], color: "var(--syn-fn)" },
+    { tag: [t.className, t.definition(t.className)], color: "var(--syn-class)" },
+    { tag: t.invalid, color: "var(--syn-invalid)" }
   ]);
   var themeConf = new CM.Compartment();
   function editorTheme(theme) {
@@ -255,7 +266,7 @@
       ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--text)" },
       ".cm-activeLineGutter": { background: "transparent" }
     }, { dark: theme === "dark" })];
-    if (HIGHLIGHT) ext.push(CM.syntaxHighlighting(theme === "dark" ? darkHighlight : CM.defaultHighlightStyle, { fallback: true }));
+    if (HIGHLIGHT) ext.push(CM.syntaxHighlighting(highlight));
     return ext;
   }
   var extensions = [
@@ -305,12 +316,18 @@
   // ---- Paneel "Over" (klapt open onder de kopbalk) ----
   var infoBtn = document.getElementById("info");
   var aboutEl = document.getElementById("about");
-  document.getElementById("about-fouten").textContent = SHOW_ERRORS ? "Foutmeldingen worden getoond" : "Foutmeldingen worden verborgen";
-  document.getElementById("about-kleur").textContent = HIGHLIGHT ? "Code wordt ingekleurd" : "Code wordt niet ingekleurd";
-  document.getElementById("about-console").textContent = INTERACTIVE ? "Console is interactief" : "Console toont alleen uitvoer";
+  // Eerste letter (= naam van de parameter) vet in de accentkleur.
+  function sessionLine(id, text) {
+    var el = document.getElementById(id), b = document.createElement("b");
+    b.className = "key"; b.textContent = text.charAt(0);
+    el.appendChild(b); el.appendChild(document.createTextNode(text.slice(1)));
+  }
+  sessionLine("about-f", SHOW_ERRORS ? "Foutmeldingen worden getoond" : "Foutmeldingen worden verborgen");
+  sessionLine("about-c", HIGHLIGHT ? "Code wordt ingekleurd" : "Code wordt niet ingekleurd");
+  sessionLine("about-i", INTERACTIVE ? "Interactieve console staat aan" : "Interactieve console staat uit");
   // Adres met de waarden van deze sessie, altijd met alle parameters (om te kopiëren en aan te passen).
   var aboutUrl = document.getElementById("about-url");
-  [["?fouten=", SHOW_ERRORS], ["&kleur=", HIGHLIGHT], ["&console=", INTERACTIVE]].forEach(function (p, i) {
+  [["?f=", SHOW_ERRORS], ["&c=", HIGHLIGHT], ["&i=", INTERACTIVE]].forEach(function (p, i) {
     if (i === 0) aboutUrl.appendChild(document.createTextNode(location.origin + location.pathname));
     aboutUrl.appendChild(document.createElement("wbr"));
     aboutUrl.appendChild(document.createTextNode(p[0] + p[1]));

@@ -8,19 +8,20 @@ Statische Python-IDE op https://ide.ratatoskrtje.com. Leerlingen testen er tijde
 - `input()` werkt via een invoerveld in de console.
 - Interactieve console (`>>>`): werkt in de variabelen van de laatste run (ook na een fout of Stop), toont de waarde van een expressie zoals Python, pijltjes omhoog/omlaag voor eerdere regels. Een blok na `:` loopt door tot een lege regel; Shift+Enter geeft altijd een nieuwe regel. "Clear" (rechts in de titelbalk van de console) wist alleen de uitvoer, niet de variabelen.
 - Foutmeldingen zoals Python: traceback met `File "main.py", line N`, de regel code en het fouttype met uitleg.
-- Knop ⓘ klapt onder de kopbalk een paneel open met uitleg voor leerlingen, wat de schakelaars in deze sessie doen (bv. "Foutmeldingen worden verborgen"), een adres met alle parameters en de waarden van deze sessie en de gebruikte pakketten (versies: zie `lib/codemirror-LICENSE`).
+- Knop ⓘ klapt onder de kopbalk een paneel open met uitleg voor leerlingen, wat de schakelaars in deze sessie doen (bv. "**F**outmeldingen worden verborgen", de beginletter is de naam van de parameter), een adres met alle parameters en de waarden van deze sessie en de gebruikte pakketten (versies: zie `lib/codemirror-LICENSE`).
 - Licht of donker (knop ☾/☀ rechtsboven); zonder eigen keuze volgt de pagina het toestel. Editor en console wisselen mee.
+- Kleuren: [Modus themes](https://github.com/protesilaos/modus-themes) van Protesilaos Stavrou (GPL-3), de varianten `modus-operandi-deuteranopia` (licht) en `modus-vivendi-deuteranopia` (donker): geschikt bij rood-groenkleurenblindheid, elke tekstkleur minstens 7:1 contrast (WCAG AAA). Alle kleuren staan als CSS-variabelen bovenaan `index.html`; wie er een wijzigt, rekent het contrast na. Commentaar is ook cursief, fouten zijn oranjebruin (geen rood). Oude parameters `fouten`, `kleur`, `console` bestaan niet meer (waarschuwing in de browserconsole).
 
 ## Schakelaars (voor de leerkracht)
 
 Drie booleans, standaard `true`. Per examen uit te zetten via het adres, bv.
-`https://ide.ratatoskrtje.com/?fouten=false&kleur=false&console=false`
+`https://ide.ratatoskrtje.com/?f=false&c=false&i=false`
 
 | Parameter | In de code | `false` betekent |
 |---|---|---|
-| `fouten` | `SHOW_ERRORS` | elke fout toont alleen "Error: er is een fout opgetreden" |
-| `kleur` | `HIGHLIGHT` | geen syntaxkleuring |
-| `console` | `INTERACTIVE` | geen `>>>`-regel (`input()` werkt wel) |
+| `f` (foutmeldingen) | `SHOW_ERRORS` | elke fout toont alleen "Error: er is een fout opgetreden" |
+| `c` (code inkleuren) | `HIGHLIGHT` | geen syntaxkleuring |
+| `i` (interactieve console) | `INTERACTIVE` | geen `>>>`-regel (`input()` werkt wel) |
 
 Alleen `true` en `false` tellen (hoofdletters maken niet uit). Een andere waarde wordt genegeerd met een waarschuwing in de ontwikkelaarsconsole; dan geldt `true`. In een vergrendelde examenbrowser kan de leerling het adres niet wijzigen; in een gewone browser wel.
 
@@ -96,7 +97,7 @@ python3 -c 'import functools,http.server,socketserver as s;s.TCPServer.allow_reu
 Daarna http://127.0.0.1:8000 openen. Testgevallen die moeten slagen:
 
 1. `naam = input("Naam? ")` en `print(f"Hallo {naam}")`: invoerveld, daarna de begroeting; daarna in de console `naam.upper()` → `'EWOUT'`.
-2. `print(y)`: traceback met `File "main.py", line 1` en `NameError: name 'y' is not defined`. Met `?fouten=false` alleen "Error: er is een fout opgetreden".
+2. `print(y)`: traceback met `File "main.py", line 1` en `NameError: name 'y' is not defined`. Met `?f=false` alleen "Error: er is een fout opgetreden".
 3. `while True: pass`: na 10 s de vraag in de kopbalk, na Doorgaan opnieuw na 10 s; Stop werkt; daarna werkt de console weer.
 4. Naïeve recursieve `trib(25)` (trib(0) = trib(1) = 0, trib(2) = 1): 755476.
 5. Iteratieve tribonacci voor n = 7624: getal van 2017 cijfers; alle termen printen gaat in minder dan een seconde.
@@ -104,4 +105,4 @@ Daarna http://127.0.0.1:8000 openen. Testgevallen die moeten slagen:
 7. Console na `x = 5`: `type(x)` → `<class 'int'>`; een `for`-blok over twee regels; `z` → NameError-traceback met `File "<console>"`.
 8. Opslag: herladen houdt de code; een nieuw tabblad start leeg; in localStorage staat geen code.
 9. Licht/donker: de knop wisselt editor en console; zonder eigen keuze volgt de pagina het toestel.
-10. Editor: Enter na `:` springt in, Backspace haalt een niveau weg, Ctrl/Cmd+Enter voert uit, geen suggesties bij typen. Met `?kleur=false` geen kleuring, met `?console=false` geen `>>>`.
+10. Editor: Enter na `:` springt in, Backspace haalt een niveau weg, Ctrl/Cmd+Enter voert uit, geen suggesties bij typen. Met `?c=false` geen kleuring, met `?i=false` geen `>>>`.
