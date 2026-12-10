@@ -243,6 +243,7 @@
   var THEME_KEY = "python-ide-theme";
   var SPLIT_DEFAULT = 60;                  // % van de hoogte voor de code
   var MAX_OUTPUT_CHARS = 20 * 1024 * 1024; // harde grens: meer uitvoer stopt het programma
+  var OUTPUT_LIMIT_MESSAGE = "Programma gestopt: de console toont maximaal 20 MB uitvoer.";
   var ASK_EVERY_MS = 10000;                // elke 10 s rekentijd vragen: doorgaan of stoppen?
   var PAUSE_EVERY_MS = 100;                // hoe vaak Skulpt de browser even laat ademen
   var MAIN_FILE = "main";                  // naam in tracebacks: File "main.py"
@@ -500,6 +501,7 @@
     return new Promise(function (resolve) {
       flush();
       statusEl.textContent = "Gepauzeerd";
+      askMode = "ask"; askGo.hidden = false; askStop.textContent = "Stoppen"; askStop.title = "Esc";
       askText.textContent = "⏸ Programma loopt al " + Math.round(elapsed(job) / 1000) + " s en is gepauzeerd.";
       askEl.hidden = false;
       askGo.focus();
@@ -516,10 +518,26 @@
   var askEl = document.getElementById("ask");
   var askText = document.getElementById("ask-text");
   var askGo = document.getElementById("ask-go");
+  var askStop = document.getElementById("ask-stop");
+  var askMode = "ask"; // "ask" = vraag na 10 s; "notice" = melding met alleen Sluiten
+  // Dezelfde balk voor een melding nadat het programma gestopt is (bv. te veel uitvoer).
+  function showNotice(text) {
+    askMode = "notice";
+    askText.textContent = text;
+    askGo.hidden = true;
+    askStop.textContent = "Sluiten"; askStop.title = "Esc";
+    askEl.hidden = false;
+    askStop.focus();
+  }
+  function closeNotice() {
+    if (askMode !== "notice" || askEl.hidden) return;
+    askEl.hidden = true;
+    focusPrompt();
+  }
   askGo.addEventListener("click", function () { if (current && current.pendingAsk) current.pendingAsk.go(); });
-  document.getElementById("ask-stop").addEventListener("click", function () { stop(); });
+  askStop.addEventListener("click", function () { if (askMode === "notice") closeNotice(); else stop(); });
   askEl.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") { e.preventDefault(); stop(); }
+    if (e.key === "Escape") { e.preventDefault(); if (askMode === "notice") closeNotice(); else stop(); }
   });
 
   // ---- input() ----
@@ -603,7 +621,11 @@
       output: function (t) {
         if (job.stopped) return;
         job.outChars += t.length;
-        if (job.outChars > MAX_OUTPUT_CHARS) { stop("Programma gestopt: te veel uitvoer (meer dan 20 MB)."); return; }
+        if (job.outChars > MAX_OUTPUT_CHARS) {
+          stop(OUTPUT_LIMIT_MESSAGE);
+          showNotice("■ " + OUTPUT_LIMIT_MESSAGE);
+          return;
+        }
         write(t);
       },
       read: builtinRead,
@@ -656,6 +678,7 @@
 
   function run() {
     if (running) return;
+    if (askMode === "notice") askEl.hidden = true;
     var code = getCode();
     clearConsole();
     sources = {}; sources[MAIN_FILE] = code;

@@ -70,7 +70,7 @@ Andere versies: de versies in `build/package.json` aanpassen, `npm install`, `np
 
 Instellingen bovenaan het script in `index.html`; ze gelden voor het programma en voor de console:
 
-- `MAX_OUTPUT_CHARS` = 20 MB: meer uitvoer stopt het programma ("te veel uitvoer"). Alle tribonaccitermen tot n = 7624 printen is ongeveer 7,7 MB.
+- `MAX_OUTPUT_CHARS` = 20 MB: meer uitvoer stopt het programma; dezelfde gele balk meldt "Programma gestopt: de console toont maximaal 20 MB uitvoer." met alleen Sluiten (Esc). Run begint altijd met een lege console en een nieuwe teller. Alle tribonaccitermen tot n = 7624 printen is ongeveer 7,7 MB.
 - `ASK_EVERY_MS` = 10 s: na elke 10 s rekentijd pauzeert het programma en verschijnt onder de kopbalk een gele balk "Programma loopt al N s en is gepauzeerd." met Doorgaan (Enter, heeft de focus) en Stoppen (Esc). Wachten op `input()` en op die vraag telt niet mee.
 - Uitvoer wordt per 50 ms gebundeld in de console. Na elke `print` apart scrollen maakte grote uitvoer tientallen seconden traag.
 
@@ -101,7 +101,7 @@ Daarna http://127.0.0.1:8000 openen. Testgevallen die moeten slagen:
 3. `while True: pass`: na 10 s de gele balk, Enter = Doorgaan, opnieuw na 20 s; Esc of Stoppen stopt; daarna werkt de console weer.
 4. Naïeve recursieve `trib(25)` (trib(0) = trib(1) = 0, trib(2) = 1): 755476.
 5. Iteratieve tribonacci voor n = 7624: getal van 2017 cijfers; alle termen printen gaat in minder dan een seconde.
-6. `while True: print("spam")`: stopt bij 20 MB uitvoer.
+6. `while True: print("spam")`: stopt bij 20 MB uitvoer, gele balk met Sluiten; Run daarna werkt meteen weer.
 7. Console na `x = 5`: `type(x)` → `<class 'int'>`; een `for`-blok over twee regels; `z` → NameError-traceback met `File "<console>"`.
 8. Opslag: herladen houdt de code; een nieuw tabblad start leeg; in localStorage staat geen code.
 9. Licht/donker: de knop wisselt editor en console; zonder eigen keuze volgt de pagina het toestel.
