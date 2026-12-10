@@ -42,7 +42,22 @@
   button:disabled { opacity: .45; cursor: default; }
   #run { background: var(--accent); border-color: var(--accent); color: #fff; }
   #run:hover:not(:disabled) { background: var(--accent-hover); }
-  #theme { padding: 6px 10px; min-width: 38px; }
+  #theme, #info { padding: 6px 10px; min-width: 38px; }
+  #info[aria-expanded="true"] { background: var(--hover); }
+  #about {
+    position: relative; max-height: 45vh; overflow: auto;
+    padding: 12px 44px 14px 16px; font-size: 14px; line-height: 1.5;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  #about[hidden] { display: none; }
+  #about h2 { font-size: 15px; margin: 0 0 6px; }
+  #about h3 { font-size: 14px; margin: 12px 0 4px; }
+  #about p { margin: 0 0 6px; }
+  #about ul { margin: 0; padding-left: 20px; }
+  #about code { font-family: var(--mono); font-size: 13px; background: var(--gutter); padding: 1px 4px; border-radius: 4px; }
+  #about .muted { color: var(--muted); font-style: italic; }
+  #about .copy { user-select: all; -webkit-user-select: all; word-break: break-all; }
+  #about-close { position: absolute; top: 8px; right: 8px; padding: 2px 9px; }
   #status { margin-left: auto; font-size: 13px; color: var(--muted); }
   #status button { margin-left: 6px; font-size: 13px; padding: 3px 10px; }
   main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -100,8 +115,30 @@
   <button id="stop" type="button" disabled>■ Stop</button>
   <button id="clear" type="button" title="Wist de uitvoer; variabelen blijven bewaard">Console wissen</button>
   <span id="status"></span>
+  <button id="info" type="button" aria-expanded="false" aria-controls="about" title="Over deze omgeving" aria-label="Over deze omgeving">ⓘ</button>
   <button id="theme" type="button"></button>
 </header>
+<section id="about" hidden aria-label="Over deze omgeving">
+  <button id="about-close" type="button" title="Sluiten" aria-label="Sluiten">✕</button>
+  <h2>Over IDE.ratatoskrtje.com</h2>
+  <p>Dit is een vereenvoudigde Python-omgeving die volledig in je browser draait, bedoeld voor schoolgebruik.</p>
+  <ul>
+    <li><b>▶ Uitvoeren</b> (of Ctrl/Cmd+Enter) voert je code uit. De uitvoer en invoer gebeuren via de console onderaan.</li>
+    <li><b>■ Stop</b> stopt je programma.</li>
+    <li>Na elke 10 s rekentijd pauzeert het programma en kies je: doorgaan of stoppen.</li>
+    <li>In de console kan je korte stukjes code of je variabelen testen.</li>
+    <li>Je code blijft bewaard bij herladen, maar niet als je het tabblad sluit. Kopieer ze op tijd.</li>
+  </ul>
+  <h3>In deze sessie: <code id="about-fouten"></code> · <code id="about-kleur"></code> · <code id="about-console"></code></h3>
+  <p class="muted">Je leerkracht kan deze uitzetten via het adres, bv.:</p>
+  <p><code class="copy">https://ide.ratatoskrtje.com/?fouten=false&amp;kleur=false&amp;console=false</code></p>
+  <h3>Gebruikte pakketten (alle MIT-licentie)</h3>
+  <ul>
+    <li>Skulpt 1.2.0: voert de Python-code uit</li>
+    <li>CodeMirror 6 (view 6.44, state 6.7, language 6.13, commands 6.11, lang-python 6.2): de editor</li>
+    <li>Lezer (python 1.1, lr 1.4, highlight 1.2, common 1.5): ontleedt en kleurt de Python-code</li>
+  </ul>
+</section>
 <main id="main">
   <section class="pane" id="code-pane">
     <div class="pane-title">Code</div>
@@ -244,6 +281,19 @@
     if (save) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
   }
   applyTheme(currentTheme(), false);
+
+  // ---- Paneel "Over" (klapt open onder de kopbalk) ----
+  var infoBtn = document.getElementById("info");
+  var aboutEl = document.getElementById("about");
+  document.getElementById("about-fouten").textContent = "fouten=" + (SHOW_ERRORS ? "True" : "False");
+  document.getElementById("about-kleur").textContent = "kleur=" + (HIGHLIGHT ? "True" : "False");
+  document.getElementById("about-console").textContent = "console=" + (INTERACTIVE ? "True" : "False");
+  function setAbout(open) {
+    aboutEl.hidden = !open;
+    infoBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  infoBtn.addEventListener("click", function () { setAbout(aboutEl.hidden); });
+  document.getElementById("about-close").addEventListener("click", function () { setAbout(false); infoBtn.focus(); });
   themeBtn.addEventListener("click", function () { applyTheme(currentTheme() === "dark" ? "light" : "dark", true); });
   // Zonder eigen keuze volgt de pagina het toestel, ook als dat wisselt.
   if (window.matchMedia) {
