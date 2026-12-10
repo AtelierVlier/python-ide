@@ -6,7 +6,7 @@ Statische Python-IDE op https://ide.ratatoskrtje.com. Leerlingen testen er tijde
 - Code boven, console onder (60/40). De balk ertussen is versleepbaar (pijltjes werken ook; dubbelklik zet hem terug op 60/40).
 - Editor met regelnummers, Python-kleuring en inspringen. Geen autocomplete.
 - `input()` werkt via een invoerveld in de console.
-- Interactieve console (`>>>`): werkt in de variabelen van de laatste run (ook na een fout of Stop), toont de waarde van een expressie zoals Python, pijltjes omhoog/omlaag voor eerdere regels. Een blok na `:` loopt door tot een lege regel; Shift+Enter geeft altijd een nieuwe regel. "Console wissen" wist alleen de uitvoer, niet de variabelen.
+- Interactieve console (`>>>`): werkt in de variabelen van de laatste run (ook na een fout of Stop), toont de waarde van een expressie zoals Python, pijltjes omhoog/omlaag voor eerdere regels. Een blok na `:` loopt door tot een lege regel; Shift+Enter geeft altijd een nieuwe regel. "Clear" (rechts in de titelbalk van de console) wist alleen de uitvoer, niet de variabelen.
 - Foutmeldingen zoals Python: traceback met `File "main.py", line N`, de regel code en het fouttype met uitleg.
 - Knop ⓘ klapt onder de kopbalk een paneel open met uitleg voor leerlingen, de schakelaars van deze sessie (`fouten=True` …), een voorbeeldadres met alle parameters en de gebruikte pakketten.
 - Licht of donker (knop ☾/☀ rechtsboven); zonder eigen keuze volgt de pagina het toestel. Editor en console wisselen mee.

@@ -33,7 +33,6 @@
     display: flex; align-items: center; gap: 8px;
     padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--panel);
   }
-  header h1 { font-size: 15px; font-weight: 600; margin: 0 12px 0 0; }
   button {
     font: inherit; font-size: 14px; padding: 6px 14px; border-radius: 6px;
     border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer;
@@ -53,7 +52,7 @@
   }
   .about-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 32px; }
   @media (max-width: 800px) { .about-cols { grid-template-columns: 1fr; } }
-  .about-cols > div > :first-child { margin-top: 0; }
+  #about .about-cols h3:first-child { margin-top: 0; }
   /* Hint dat er meer tekst is (ook als het systeem de scrollbalk verbergt). */
   #about-fade {
     position: absolute; left: 0; right: 0; bottom: 0; height: 36px; pointer-events: none;
@@ -76,8 +75,13 @@
   #code-pane { flex: 0 0 60%; }
   #console-pane { flex: 1 1 0; }
   .pane-title {
-    font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
-    padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; line-height: 20px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+    padding: 4px 12px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  #clear {
+    font-size: 12px; line-height: 18px; padding: 0 10px; border-radius: 5px;
+    text-transform: none; letter-spacing: normal;
   }
   #splitter {
     flex: 0 0 7px; cursor: row-resize; background: var(--gutter);
@@ -121,10 +125,8 @@
 </head>
 <body>
 <header>
-  <h1>Python</h1>
-  <button id="run" type="button" title="Ctrl/Cmd + Enter">▶ Uitvoeren</button>
+  <button id="run" type="button" title="Ctrl/Cmd + Enter">▶ Run</button>
   <button id="stop" type="button" disabled>■ Stop</button>
-  <button id="clear" type="button" title="Wist de uitvoer; variabelen blijven bewaard">Console wissen</button>
   <span id="status"></span>
   <button id="info" type="button" aria-expanded="false" aria-controls="about" title="Over deze omgeving" aria-label="Over deze omgeving">ⓘ</button>
   <button id="theme" type="button"></button>
@@ -134,8 +136,9 @@
   <h2>Over IDE.ratatoskrtje.com</h2>
   <p>Dit is een vereenvoudigde Python-omgeving die volledig in je browser draait, bedoeld voor schoolgebruik.</p>
   <div class="about-cols"><div>
+  <h3>Gebruik</h3>
   <ul>
-    <li><b>▶ Uitvoeren</b> (of Ctrl/Cmd+Enter) voert je code uit. De uitvoer en invoer gebeuren via de console onderaan.</li>
+    <li><b>▶ Run</b> (of Ctrl/Cmd+Enter) voert je code uit. De uitvoer en invoer gebeuren via de console onderaan.</li>
     <li><b>■ Stop</b> stopt je programma.</li>
     <li>Na elke 10 s rekentijd pauzeert het programma en kies je: doorgaan of stoppen.</li>
     <li>In de console kan je korte stukjes code of je variabelen testen.</li>
@@ -164,7 +167,8 @@
   <div id="splitter" role="separator" aria-orientation="horizontal" aria-label="Verhouding code en console"
     tabindex="0" title="Sleep om de verhouding te wijzigen (dubbelklik: terug naar 60/40)"></div>
   <section class="pane" id="console-pane">
-    <div class="pane-title">Console</div>
+    <div class="pane-title">Console
+      <button id="clear" type="button" title="Wist de uitvoer; variabelen blijven bewaard">Clear</button></div>
     <div id="console" class="mono" aria-live="polite">
       <pre id="out"></pre>
       <div id="prompt" hidden><span class="ps">&gt;&gt;&gt; </span><textarea id="repl" rows="1"
