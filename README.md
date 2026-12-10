@@ -40,9 +40,15 @@ De code staat bewust niet in localStorage: niets van een vorige sessie (bv. een 
 | `index.html` | de IDE (HTML, CSS, JS) |
 | `lib/skulpt.min.js`, `lib/skulpt-stdlib.js`, `lib/LICENSE` | uit het npm-pakket `skulpt@1.2.0` (`package/dist/…` en `package/LICENSE`) |
 | `lib/codemirror.min.js`, `lib/codemirror-LICENSE` | CodeMirror 6, gebundeld door `build/` (ca. 365 KB, 123 KB gecomprimeerd) |
-| `build/` | bouwt `lib/codemirror.min.js`: `codemirror.js` zegt welke delen erin zitten, `package-lock.json` legt de versies vast |
+| `build/` | bouwt `lib/codemirror.min.js`: `codemirror.js` zegt welke delen erin zitten, `package-lock.json` legt de versies vast; `stempel.mjs` zet de versiecodes in `index.html` |
 | `CNAME` | custom domain voor GitHub Pages |
 | `.nojekyll` | GitHub Pages serveert de bestanden zoals ze zijn |
+
+## Versiecodes (cache)
+
+GitHub Pages laat de browser elk bestand 10 minuten bewaren (`max-age=600`). Krijgt een browser na een update de nieuwe `index.html` maar nog een oude `lib/codemirror.min.js`, dan valt de hele IDE uit (op 2026-12-10 gebeurd: lege knop, geen editor). Daarom laadt `index.html` elk script met een versiecode die van de inhoud afhangt, bv. `lib/codemirror.min.js?v=d70b3403c5`.
+
+**Na elke wijziging in `lib/`:** `cd build && npm run stempel` (zit ook in `npm run build`) en `index.html` mee committen.
 
 ## CodeMirror bijwerken
 

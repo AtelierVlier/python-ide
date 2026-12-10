@@ -3,7 +3,8 @@
   "private": true,
   "description": "Bouwt lib/codemirror.min.js (CodeMirror 6, alleen wat de IDE gebruikt). Zie README.md, 'CodeMirror bijwerken'.",
   "scripts": {
-    "build": "esbuild codemirror.js --bundle --minify --format=iife --global-name=CM --legal-comments=none --outfile=../lib/codemirror.min.js"
+    "build": "esbuild codemirror.js --bundle --minify --format=iife --global-name=CM --legal-comments=none --outfile=../lib/codemirror.min.js && node stempel.mjs",
+    "stempel": "node stempel.mjs"
   },
   "devDependencies": {
     "@codemirror/commands": "6.11.2",
