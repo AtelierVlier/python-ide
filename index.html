@@ -152,7 +152,7 @@
     <li id="about-console"></li>
   </ul>
   <p class="muted" style="margin-top:8px">Aan te passen via het adres:</p>
-  <p><code class="copy">https://ide.ratatoskrtje.com/<wbr>?fouten=false<wbr>&amp;kleur=false<wbr>&amp;console=false</code></p>
+  <p><code class="copy" id="about-url"></code></p>
   </div></div>
   </div>
   <div id="about-fade"></div>
@@ -308,6 +308,13 @@
   document.getElementById("about-fouten").textContent = SHOW_ERRORS ? "Foutmeldingen worden getoond" : "Foutmeldingen worden verborgen";
   document.getElementById("about-kleur").textContent = HIGHLIGHT ? "Code wordt ingekleurd" : "Code wordt niet ingekleurd";
   document.getElementById("about-console").textContent = INTERACTIVE ? "Console is interactief" : "Console toont alleen uitvoer";
+  // Adres met de waarden van deze sessie, altijd met alle parameters (om te kopiëren en aan te passen).
+  var aboutUrl = document.getElementById("about-url");
+  [["?fouten=", SHOW_ERRORS], ["&kleur=", HIGHLIGHT], ["&console=", INTERACTIVE]].forEach(function (p, i) {
+    if (i === 0) aboutUrl.appendChild(document.createTextNode(location.origin + location.pathname));
+    aboutUrl.appendChild(document.createElement("wbr"));
+    aboutUrl.appendChild(document.createTextNode(p[0] + p[1]));
+  });
   var aboutScroll = document.getElementById("about-scroll");
   function updateFade() {
     var more = aboutScroll.scrollTop + aboutScroll.clientHeight < aboutScroll.scrollHeight - 2;

@@ -8,7 +8,7 @@ Statische Python-IDE op https://ide.ratatoskrtje.com. Leerlingen testen er tijde
 - `input()` werkt via een invoerveld in de console.
 - Interactieve console (`>>>`): werkt in de variabelen van de laatste run (ook na een fout of Stop), toont de waarde van een expressie zoals Python, pijltjes omhoog/omlaag voor eerdere regels. Een blok na `:` loopt door tot een lege regel; Shift+Enter geeft altijd een nieuwe regel. "Clear" (rechts in de titelbalk van de console) wist alleen de uitvoer, niet de variabelen.
 - Foutmeldingen zoals Python: traceback met `File "main.py", line N`, de regel code en het fouttype met uitleg.
-- Knop ⓘ klapt onder de kopbalk een paneel open met uitleg voor leerlingen, wat de schakelaars in deze sessie doen (bv. "Foutmeldingen worden verborgen"), een voorbeeldadres met alle parameters en de gebruikte pakketten (versies: zie `lib/codemirror-LICENSE`).
+- Knop ⓘ klapt onder de kopbalk een paneel open met uitleg voor leerlingen, wat de schakelaars in deze sessie doen (bv. "Foutmeldingen worden verborgen"), een adres met alle parameters en de waarden van deze sessie en de gebruikte pakketten (versies: zie `lib/codemirror-LICENSE`).
 - Licht of donker (knop ☾/☀ rechtsboven); zonder eigen keuze volgt de pagina het toestel. Editor en console wisselen mee.
 
 ## Schakelaars (voor de leerkracht)
